@@ -26,7 +26,7 @@ from .gravl_mcp import (
     is_gravl_connected,
 )
 
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODEL = "gemini-4-helium"
 
 _DAILY_CACHE: Dict[str, Dict[str, Any]] = {}
 _AUDIT_CACHE: Dict[str, Dict[str, Any]] = {}
