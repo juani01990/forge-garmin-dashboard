@@ -4,7 +4,6 @@ import type {
   AccountsPayload,
   EnginePayload,
   TipsPayload,
-  FuelPayload,
   IntradayPayload,
   ProgressPayload,
   RecoveryPayload,
@@ -111,17 +110,6 @@ export const forgeApi = {
   deletePhoto: (photoId: number) =>
     requestJson<BodyPayload>(`/api/body/photo/${photoId}`, { method: "DELETE" }),
 
-  getFuel: (days = 14) => requestJson<FuelPayload>(`/api/fuel?days=${days}`),
-  postFuelLog: (payload: {
-    calories: number;
-    protein_g: number;
-    carbs_g?: number;
-    fat_g?: number;
-    label?: string;
-    date?: string;
-  }) => requestJson<FuelPayload>("/api/fuel/log", { method: "POST", body: JSON.stringify(payload) }),
-  deleteFuelLog: (entryId: number) =>
-    requestJson<FuelPayload>(`/api/fuel/log/${entryId}`, { method: "DELETE" }),
   postHydration: (payload: { value_ml: number; date?: string; sync_to_garmin?: boolean }) =>
     requestJson<{
       ok: boolean;
@@ -187,4 +175,62 @@ export const forgeApi = {
     requestJson<{ sync: SettingsPayload["sync"]; counts: { activities: number; daily_wellness: number } }>(
       "/api/sync/status"
     ),
+
+  getAuthStatus: () =>
+    requestJson<{
+      enabled: boolean;
+      authenticated: boolean;
+      user: { email: string; name: string; picture?: string } | null;
+    }>("/api/auth/status"),
+  logoutGoogle: () => requestJson<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+
+  getGravlStatus: () =>
+    requestJson<{ connected: boolean; expires_at?: number | null; mcp_url: string }>("/api/gravl/status"),
+  getGravlOverview: () =>
+    requestJson<{
+      connected: boolean;
+      summary?: unknown;
+      scores?: unknown;
+      workouts?: unknown;
+      personal_records?: unknown;
+      error?: string;
+    }>("/api/gravl/overview"),
+  getGravlWorkout: (workoutId: string) =>
+    requestJson<{ workout: unknown }>(`/api/gravl/workout/${encodeURIComponent(workoutId)}`),
+  getGravlExerciseHistory: (exerciseName: string) =>
+    requestJson<{ history: unknown }>(`/api/gravl/exercise/${encodeURIComponent(exerciseName)}/history`),
+  syncGravlToDb: () =>
+    requestJson<{ ok: boolean; workouts_synced: number; sets_synced: number }>("/api/gravl/sync", {
+      method: "POST",
+    }),
+  disconnectGravl: () => requestJson<{ connected: boolean }>("/api/gravl/disconnect", { method: "POST" }),
+
+  getAiStatus: () => requestJson<{ enabled: boolean; model: string }>("/api/ai/status"),
+  postAiDailyCoach: (force = false) =>
+    requestJson<{
+      cached: boolean;
+      coach: {
+        headline: string;
+        readiness_verdict: string;
+        gym_recommendation: string;
+        cardio_recommendation: string;
+        recovery_focus: string;
+        warnings?: string[];
+      };
+    }>("/api/ai/daily-coach", { method: "POST", body: JSON.stringify({ force }) }),
+  postAiStrengthAudit: (force = false) =>
+    requestJson<{
+      cached: boolean;
+      audit: {
+        summary: string;
+        stagnant_exercises: Array<{ exercise: string; diagnosis: string; fix: string }>;
+        muscle_imbalances: string[];
+        action_plan: string[];
+      };
+    }>("/api/ai/strength-audit", { method: "POST", body: JSON.stringify({ force }) }),
+  postAiChat: (messages: Array<{ role: "user" | "assistant"; text: string }>) =>
+    requestJson<{ reply: string }>("/api/ai/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages, include_equipment: true }),
+    }),
 };

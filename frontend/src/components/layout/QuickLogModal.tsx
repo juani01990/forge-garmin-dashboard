@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { Droplets, Flame, Scale, X } from "lucide-react";
+import { Droplets, Scale, X } from "lucide-react";
 import { forgeApi } from "../../api/client";
 
-type QuickTab = "weight" | "nutrition" | "hydration";
+type QuickTab = "weight" | "hydration";
 
 export function QuickLogModal({
   open,
@@ -19,9 +19,6 @@ export function QuickLogModal({
   const [weightKg, setWeightKg] = useState(defaultWeight ? String(defaultWeight) : "73.2");
   const [bodyFat, setBodyFat] = useState("");
   const [syncGarmin, setSyncGarmin] = useState(true);
-  const [proteinG, setProteinG] = useState("45");
-  const [calories, setCalories] = useState("550");
-  const [label, setLabel] = useState("Chicken & Rice");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,26 +44,6 @@ export function QuickLogModal({
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save weight");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSaveNutrition = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    setFeedback(null);
-    try {
-      await forgeApi.postFuelLog({
-        protein_g: Number(proteinG),
-        calories: Number(calories),
-        label: label || "Quick Meal",
-      });
-      setFeedback(`Logged +${proteinG}g protein (${calories} kcal).`);
-      onSaved();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save nutrition");
     } finally {
       setBusy(false);
     }
@@ -109,10 +86,9 @@ export function QuickLogModal({
           </button>
         </div>
 
-        <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-xl bg-slate-950/75 p-1">
+        <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/75 p-1">
           {[
             { id: "weight" as QuickTab, label: "Weight", icon: Scale },
-            { id: "nutrition" as QuickTab, label: "Protein", icon: Flame },
             { id: "hydration" as QuickTab, label: "Water", icon: Droplets },
           ].map((item) => {
             const Icon = item.icon;
@@ -178,51 +154,6 @@ export function QuickLogModal({
               className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
             >
               {busy ? "Saving..." : "Log Morning Weigh-In"}
-            </button>
-          </form>
-        )}
-
-        {tab === "nutrition" && (
-          <form onSubmit={handleSaveNutrition} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block text-xs">
-                <span className="text-slate-400">Protein (g)</span>
-                <input
-                  type="number"
-                  step="1"
-                  required
-                  value={proteinG}
-                  onChange={(e) => setProteinG(e.target.value)}
-                  className="font-mono-num mt-1 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-400"
-                />
-              </label>
-              <label className="block text-xs">
-                <span className="text-slate-400">Calories (kcal)</span>
-                <input
-                  type="number"
-                  step="10"
-                  required
-                  value={calories}
-                  onChange={(e) => setCalories(e.target.value)}
-                  className="font-mono-num mt-1 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-400"
-                />
-              </label>
-            </div>
-            <label className="block text-xs">
-              <span className="text-slate-400">Meal Label</span>
-              <input
-                type="text"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-700/80 bg-slate-950/80 px-3 py-2 text-sm text-slate-100 outline-none focus:border-emerald-400"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
-            >
-              {busy ? "Logging..." : "Log Meal / Shake"}
             </button>
           </form>
         )}

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from dashboard.api.accounts import get_active_account, list_accounts, save_account_meta, set_active_account
+from .accounts import get_active_account, list_accounts, save_account_meta, set_active_account
+from .auth import build_auth_routes
+from .gemini_coach import build_gemini_routes
+from .gravl_mcp import build_gravl_routes
 
 import asyncio
 import json
@@ -341,7 +344,7 @@ def build_api_routes(db_path: Optional[Path] = None) -> List[Any]:
 
         def _login():
             from garminconnect import Garmin
-            from dashboard.api.garmin_sync import _CLIENTS
+            from .garmin_sync import _CLIENTS
             acc.token_dir.mkdir(parents=True, exist_ok=True)
             client = Garmin(email, password)
             client.login()
@@ -361,7 +364,7 @@ def build_api_routes(db_path: Optional[Path] = None) -> List[Any]:
             return _err(401, f"Garmin login failed for {email}: {exc}")
 
     async def api_accounts_logout(request: Request) -> Response:
-        from dashboard.api.garmin_sync import _CLIENTS
+        from .garmin_sync import _CLIENTS
         acc = get_active_account()
         if acc.token_dir.exists():
             for p in acc.token_dir.glob("*.json"):
@@ -1261,7 +1264,14 @@ def build_api_routes(db_path: Optional[Path] = None) -> List[Any]:
             status_code=503,
         )
 
+    async def api_health(_request: Request) -> Response:
+        return JSONResponse({"ok": True})
+
     routes: List[Any] = [
+        Route("/api/health", api_health, methods=["GET"]),
+        *build_auth_routes(),
+        *build_gravl_routes(db_path=db_path),
+        *build_gemini_routes(db_path=db_path),
         Route("/api/accounts", api_accounts),
         Route("/api/accounts/select", api_accounts_select, methods=["POST"]),
         Route("/api/accounts/login", api_accounts_login, methods=["POST"]),

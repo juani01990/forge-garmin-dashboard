@@ -4,7 +4,6 @@ export type PageRoute =
   | "engine"
   | "recovery"
   | "body"
-  | "fuel"
   | "progress"
   | "tips"
   | "settings";

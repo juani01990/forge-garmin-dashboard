@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 # Ensure garmin_mcp src/ is importable
-ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-SRC_DIR = ROOT_DIR / "src"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "mcp" / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
@@ -47,7 +47,7 @@ _CLIENTS: Dict[str, Garmin] = {}
 
 def get_garmin_client(force_reinit: bool = False, token_dir: Optional[Path] = None) -> Garmin:
     """Return an authenticated Garmin client for the active (or specified) account's token_dir."""
-    from dashboard.api.accounts import get_active_account
+    from .accounts import get_active_account
 
     acc = get_active_account()
     t_dir = (token_dir or acc.token_dir).expanduser()

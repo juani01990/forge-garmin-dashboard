@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { forgeApi } from "../api/client";
 import { AnatomicalMuscleMap } from "../components/strength/AnatomicalMuscleMap";
+import { GravlStrengthPanel } from "../components/strength/GravlStrengthPanel";
 import {
   CHART_TOOLTIP_STYLE,
   ErrorBanner,
@@ -35,6 +36,7 @@ export function StrengthPage({
   onDataChanged: () => void;
 }) {
   const [selectedWeek, setSelectedWeek] = useState<string>("");
+  const [sourceTab, setSourceTab] = useState<"gravl" | "garmin">("gravl");
   const { data, setData, loading, error, reload } = useAsyncData(
     () => forgeApi.getStrength(selectedWeek || undefined),
     [refreshTick, selectedWeek]
@@ -62,6 +64,30 @@ export function StrengthPage({
     }
     return Array.from(seen.entries());
   }, [data]);
+
+  if (sourceTab === "gravl") {
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSourceTab("gravl")}
+            className="rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-200"
+          >
+            Gravl MCP (Gym Logs)
+          </button>
+          <button
+            type="button"
+            onClick={() => setSourceTab("garmin")}
+            className="rounded-xl border border-slate-700/80 bg-slate-900/75 px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600"
+          >
+            Garmin Strength
+          </button>
+        </div>
+        <GravlStrengthPanel onSynced={onDataChanged} />
+      </div>
+    );
+  }
 
   if (loading && !data) return <LoadingState label="Analyzing Strength & Hypertrophy Volume..." />;
   if (error && !data) return <ErrorBanner message={error} onRetry={() => void reload()} />;
@@ -161,6 +187,22 @@ export function StrengthPage({
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setSourceTab("gravl")}
+          className="rounded-xl border border-slate-700/80 bg-slate-900/75 px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600"
+        >
+          Gravl MCP (Gym Logs)
+        </button>
+        <button
+          type="button"
+          onClick={() => setSourceTab("garmin")}
+          className="rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-200"
+        >
+          Garmin Strength
+        </button>
+      </div>
       {/* Header Controls & KPI Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">

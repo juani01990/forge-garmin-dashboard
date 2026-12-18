@@ -1,5 +1,5 @@
-import React from "react";
-import { AlertCircle, ArrowRight, MapPin, ShieldCheck, Zap } from "lucide-react";
+import React, { useState } from "react";
+import { AlertCircle, ArrowRight, MapPin, RefreshCw, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { forgeApi } from "../api/client";
 import {
   GlassCard,
@@ -26,6 +26,29 @@ export function TodayPage({
   onOpenQuickLog: () => void;
 }) {
   const { data, loading, error, reload } = useAsyncData(() => forgeApi.getToday(), [refreshTick]);
+  const [aiCoach, setAiCoach] = useState<{
+    headline: string;
+    readiness_verdict: string;
+    gym_recommendation: string;
+    cardio_recommendation: string;
+    recovery_focus: string;
+    warnings?: string[];
+  } | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const runDailyCoach = async (force = false) => {
+    setAiBusy(true);
+    setAiError(null);
+    try {
+      const res = await forgeApi.postAiDailyCoach(force);
+      setAiCoach(res.coach);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : "No se pudo consultar Gemini");
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   if (loading && !data) return <LoadingState label="Synthesizing Today Cockpit..." />;
   if (error && !data) return <ErrorBanner message={error} onRetry={() => void reload()} />;
@@ -119,18 +142,6 @@ export function TodayPage({
                 </div>
                 <ProgressBar value={score.recover_pct} tone="cyan" />
               </div>
-
-              <div>
-                <div className="mb-1 flex justify-between text-slate-300">
-                  <span>
-                    Fuel ({score.fuel_pct !== null ? `Protein ${score.protein_days_hit}` : "Excluded — 0 logs this week"})
-                  </span>
-                  <span className="font-mono-num font-bold text-amber-300">
-                    {score.fuel_pct !== null ? `${score.fuel_pct}%` : "Re-weighted"}
-                  </span>
-                </div>
-                <ProgressBar value={score.fuel_pct ?? 0} tone="amber" />
-              </div>
             </div>
           </div>
 
@@ -143,6 +154,63 @@ export function TodayPage({
           </div>
         </GlassCard>
       </div>
+
+      {/* Gemini Daily Coach (Garmin + Gravl) */}
+      <GlassCard className="border-cyan-500/25 bg-cyan-950/10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-cyan-400" />
+            <div>
+              <h3 className="text-sm font-bold text-slate-100">Gemini Daily Coach</h3>
+              <p className="text-[11px] text-slate-400">Cruza tu Readiness/HRV de Garmin con tus sesiones recientes de Gravl</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void runDailyCoach(Boolean(aiCoach))}
+            disabled={aiBusy}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-3.5 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${aiBusy ? "animate-spin" : ""}`} />
+            <span>{aiBusy ? "Analizando..." : aiCoach ? "Re-evaluar hoy" : "Evaluar mi día con Gemini"}</span>
+          </button>
+        </div>
+
+        {aiError && (
+          <p className="mt-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            {aiError}
+          </p>
+        )}
+
+        {aiCoach && (
+          <div className="mt-4 space-y-3 border-t border-slate-800/80 pt-3">
+            <p className="text-sm font-bold text-cyan-200">{aiCoach.headline}</p>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3 text-xs">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Recuperación</p>
+                <p className="mt-1 text-slate-200">{aiCoach.readiness_verdict}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3 text-xs">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">Gimnasio (Gravl)</p>
+                <p className="mt-1 text-slate-200">{aiCoach.gym_recommendation}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3 text-xs">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-400">Cardio / ACWR</p>
+                <p className="mt-1 text-slate-200">{aiCoach.cardio_recommendation}</p>
+              </div>
+              <div className="rounded-xl border border-slate-800/80 bg-slate-950/60 p-3 text-xs">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-400">Foco hoy</p>
+                <p className="mt-1 text-slate-200">{aiCoach.recovery_focus}</p>
+              </div>
+            </div>
+            {aiCoach.warnings && aiCoach.warnings.length > 0 && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                {aiCoach.warnings.join(" · ")}
+              </div>
+            )}
+          </div>
+        )}
+      </GlassCard>
 
       {/* Row 2: 5 Vitals Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   Activity,
   Dumbbell,
-  Flame,
   HeartPulse,
   Moon,
   Plus,
@@ -12,8 +11,10 @@ import {
   Sparkles,
   TrendingUp,
   UserCheck,
+  LogOut,
 } from "lucide-react";
 import { forgeApi } from "../../api/client";
+import { AiCoachDrawer } from "../ai/AiCoachDrawer";
 import type { AccountInfo, PageRoute, SyncState } from "../../types/forge";
 
 export const NAV_ITEMS: Array<{
@@ -27,7 +28,6 @@ export const NAV_ITEMS: Array<{
   { route: "engine", label: "Engine", shortLabel: "Engine", icon: HeartPulse },
   { route: "recovery", label: "Recovery", shortLabel: "Recovery", icon: Moon },
   { route: "body", label: "Physique", shortLabel: "Body", icon: Scale },
-  { route: "fuel", label: "Fuel", shortLabel: "Fuel", icon: Flame },
   { route: "progress", label: "Progress", shortLabel: "Progress", icon: TrendingUp },
   { route: "tips", label: "Tips & Reports", shortLabel: "Tips", icon: Sparkles },
   { route: "settings", label: "Settings", shortLabel: "Settings", icon: Settings },
@@ -43,6 +43,8 @@ export function AppShell({
   onSyncNow,
   onOpenQuickLog,
   onAccountChange,
+  googleUser,
+  onGoogleLogout,
   children,
 }: {
   activeRoute: PageRoute;
@@ -54,6 +56,8 @@ export function AppShell({
   onSyncNow: () => void;
   onOpenQuickLog: () => void;
   onAccountChange?: () => void;
+  googleUser?: { email: string; name: string; picture?: string } | null;
+  onGoogleLogout?: () => void;
   children: React.ReactNode;
 }) {
   const [account, setAccount] = useState<AccountInfo | null>(null);
@@ -237,6 +241,17 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
+            {googleUser && onGoogleLogout && (
+              <button
+                type="button"
+                onClick={onGoogleLogout}
+                title={`Signed in as ${googleUser.email} — Sign out`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/75 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-rose-400/50 hover:text-rose-200"
+              >
+                <span className="hidden max-w-[140px] truncate sm:inline">{googleUser.email}</span>
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={onSyncNow}
@@ -261,6 +276,7 @@ export function AppShell({
 
       {/* Main Content */}
       <main className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 sm:py-6">{children}</main>
+      <AiCoachDrawer />
 
       {/* Mobile Bottom Navigation */}
       <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-slate-800/90 bg-[#070a10]/95 px-1 py-1.5 backdrop-blur-xl lg:hidden">

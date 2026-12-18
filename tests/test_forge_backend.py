@@ -9,12 +9,12 @@ from pathlib import Path
 
 from starlette.testclient import TestClient
 
-ROOT = Path(__file__).resolve().parents[2]
-for p in (str(ROOT), str(ROOT / "src")):
+ROOT = Path(__file__).resolve().parents[1]
+for p in (str(ROOT), str(ROOT / "mcp" / "src")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from dashboard.api.analytics import (
+from api.analytics import (
     analyze_body,
     analyze_engine,
     analyze_fuel,
@@ -26,8 +26,8 @@ from dashboard.api.analytics import (
     evaluate_session_recommendation,
     monday_of_week,
 )
-from dashboard.api.db import ensure_schema, get_conn, get_settings, update_settings
-from dashboard.server import create_app
+from api.db import ensure_schema, get_conn, get_settings, update_settings
+from server import create_app
 
 
 def _seed_sample_db(db_path: Path) -> None:
@@ -272,7 +272,9 @@ def test_hr_zones_audit_and_body_ewma(tmp_path: Path):
     assert body["waist_arm_ratio"] == round(79.0 / 36.0, 2)
 
 
-def test_http_routes_end_to_end(tmp_path: Path):
+def test_http_routes_end_to_end(tmp_path: Path, monkeypatch):
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
     db_path = tmp_path / "forge.db"
     _seed_sample_db(db_path)
     app = create_app(db_path=db_path, start_scheduler=False)
@@ -320,3 +322,40 @@ def test_http_routes_end_to_end(tmp_path: Path):
     md_r = client.get("/api/progress/export?format=markdown")
     assert md_r.status_code == 200
     assert "FORGE Weekly Performance Review" in md_r.text
+
+
+def test_google_auth_gate_and_session(tmp_path: Path, monkeypatch):
+    from api.auth import SESSION_COOKIE_NAME, _is_email_allowed, _sign_payload
+
+    db_path = tmp_path / "forge.db"
+    _seed_sample_db(db_path)
+
+    # Disabled by default
+    monkeypatch.delenv("GOOGLE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("GOOGLE_CLIENT_SECRET", raising=False)
+    app_open = create_app(db_path=db_path, start_scheduler=False)
+    c_open = TestClient(app_open)
+    assert c_open.get("/api/auth/status").json() == {"enabled": False, "authenticated": True, "user": None}
+    assert c_open.get("/api/today").status_code == 200
+
+    # Enabled: blocks /api/* except /api/health and /api/auth/*
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "test-client-id")
+    monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-client-secret")
+    monkeypatch.setenv("SESSION_SECRET", "test-secret-key-123456")
+    monkeypatch.setenv("GOOGLE_ALLOWED_EMAILS", "allowed@example.com")
+
+    app_locked = create_app(db_path=db_path, start_scheduler=False)
+    c_locked = TestClient(app_locked)
+    assert c_locked.get("/api/health").status_code == 200
+    assert c_locked.get("/api/auth/status").json() == {"enabled": True, "authenticated": False, "user": None}
+    assert c_locked.get("/api/today").status_code == 401
+
+    assert _is_email_allowed("Allowed@example.com") is True
+    assert _is_email_allowed("other@example.com") is False
+
+    token = _sign_payload({"email": "allowed@example.com", "name": "Allowed User"}, 3600)
+    c_locked.cookies.set(SESSION_COOKIE_NAME, token)
+    assert c_locked.get("/api/auth/status").json()["authenticated"] is True
+    assert c_locked.get("/api/today").status_code == 200
+    assert c_locked.post("/api/auth/logout").status_code == 200
+

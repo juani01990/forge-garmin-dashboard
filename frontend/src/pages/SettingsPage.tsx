@@ -207,16 +207,14 @@ export function SettingsPage({
       {/* Athlete Thresholds + Muscle Map Override */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <GlassCard className="lg:col-span-7">
-          <SectionHeader eyebrow="Coaching Guardrails" title="Training & Nutrition Targets" />
+          <SectionHeader eyebrow="Coaching Guardrails" title="Training & Recovery Targets" />
           <form onSubmit={saveSettings} className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
             {[
               { key: "muscle_set_min", label: "Weekly Set Min (MEV)" },
               { key: "muscle_set_max", label: "Weekly Set Max (MRV)" },
               { key: "lifting_freq_target", label: "Lifting Days / Wk" },
               { key: "z2_target_pct", label: "Z2 Target %" },
-              { key: "protein_g_per_kg", label: "Protein Min (g/kg)" },
               { key: "sleep_target_h", label: "Sleep Target (h)" },
-              { key: "calorie_target", label: "Calorie Target (kcal)" },
               { key: "acwr_danger", label: "ACWR Danger Cap" },
               { key: "interference_window_hours", label: "Interference Window (h)" },
             ].map((field) => (

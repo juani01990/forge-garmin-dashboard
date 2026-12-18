@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Camera, Ruler, Trash2, Upload } from "lucide-react";
+import { Camera, Trash2, Upload } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -34,12 +34,6 @@ export function BodyPage({
   const [weightKg, setWeightKg] = useState("73.2");
   const [bodyFatPct, setBodyFatPct] = useState("");
   const [weighSync, setWeighSync] = useState(true);
-  const [waist, setWaist] = useState("");
-  const [chest, setChest] = useState("");
-  const [arm, setArm] = useState("");
-  const [thigh, setThigh] = useState("");
-  const [shoulder, setShoulder] = useState("");
-  const [neck, setNeck] = useState("");
   const [pose, setPose] = useState<"front" | "side" | "back">("front");
   const [photoNotes, setPhotoNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -68,29 +62,6 @@ export function BodyPage({
       );
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Failed to save weigh-in");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const submitTape = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setNotice(null);
-    try {
-      const updated = await forgeApi.postTape({
-        waist_cm: waist || undefined,
-        chest_cm: chest || undefined,
-        arm_cm: arm || undefined,
-        thigh_cm: thigh || undefined,
-        shoulder_cm: shoulder || undefined,
-        neck_cm: neck || undefined,
-      });
-      setData(updated);
-      onDataChanged();
-      setNotice("Saved circumference tape measurements & updated Navy BF% / ratios.");
-    } catch (err) {
-      setNotice(err instanceof Error ? err.message : "Failed to save tape");
     } finally {
       setBusy(false);
     }
@@ -251,53 +222,13 @@ export function BodyPage({
         </GlassCard>
       </div>
 
-      {/* Tape Measurements + Progress Photo Vault */}
+      {/* Progress Photo Vault */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <GlassCard className="lg:col-span-5">
-          <SectionHeader
-            eyebrow="Recomp Proportions"
-            title="Circumference Tape (cm)"
-            subtitle="Waist + Neck unlocks US Navy Body Fat % & FFMI automatically"
-          />
-          <form onSubmit={submitTape} className="grid grid-cols-2 gap-3 text-xs">
-            {[
-              { label: "Waist (cm)", val: waist, set: setWaist, cur: data.latest_tape.waist_cm },
-              { label: "Neck (cm)", val: neck, set: setNeck, cur: data.latest_tape.neck_cm },
-              { label: "Chest (cm)", val: chest, set: setChest, cur: data.latest_tape.chest_cm },
-              { label: "Arm (cm)", val: arm, set: setArm, cur: data.latest_tape.arm_cm },
-              { label: "Shoulder (cm)", val: shoulder, set: setShoulder, cur: data.latest_tape.shoulder_cm },
-              { label: "Thigh (cm)", val: thigh, set: setThigh, cur: data.latest_tape.thigh_cm },
-            ].map((f) => (
-              <label key={f.label} className="block">
-                <span className="flex items-center justify-between text-slate-400">
-                  <span>{f.label}</span>
-                  {f.cur && <span className="font-mono-num text-[10px] text-emerald-300">last: {f.cur}</span>}
-                </span>
-                <input
-                  type="number"
-                  step="0.1"
-                  placeholder={f.cur ? String(f.cur) : "--"}
-                  value={f.val}
-                  onChange={(e) => f.set(e.target.value)}
-                  className="font-mono-num mt-1 w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-1.5 text-sm text-slate-100"
-                />
-              </label>
-            ))}
-            <button
-              type="submit"
-              disabled={busy}
-              className="col-span-2 mt-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 py-2 font-semibold text-emerald-200 hover:bg-emerald-500/25"
-            >
-              <Ruler className="h-3.5 w-3.5" /> Save Tape Measurements
-            </button>
-          </form>
-        </GlassCard>
-
-        <GlassCard className="lg:col-span-7">
+        <GlassCard className="lg:col-span-12">
           <SectionHeader
             eyebrow="Private Local Vault"
             title={`Progress Photos (${data.photos.length})`}
-            subtitle="Stored offline in dashboard/data/photos/ — never leaves your Mac"
+            subtitle="Stored locally in data/photos/"
           />
           <form onSubmit={handlePhotoUpload} className="mb-4 flex flex-wrap items-end gap-2.5 text-xs">
             <label className="block">
@@ -347,7 +278,7 @@ export function BodyPage({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {data.photos.map((p) => (
                 <div key={p.id} className="group relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
-                  <img src={p.url} alt={`${p.pose} check-in`} className="h-36 w-full object-cover" />
+                  <img src={p.url || `/api/body/photo/${p.id}`} alt={`${p.pose} check-in`} className="h-36 w-full object-cover" />
                   <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px]">
                     <div>
                       <StatusBadge tone="cyan">{p.pose}</StatusBadge>

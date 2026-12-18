@@ -1,0 +1,23 @@
+services:
+  forge-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8765:8765"
+    environment:
+      - FORGE_HOST=0.0.0.0
+      - FORGE_PORT=8765
+      - GARMIN_TOKEN_DIR=/app/data/garminconnect
+      # Optional Google OAuth2 login gate:
+      # - GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+      # - GOOGLE_CLIENT_SECRET=your-client-secret
+      # - GOOGLE_ALLOWED_EMAILS=you@gmail.com
+      # - SESSION_SECRET=change-me-to-a-long-random-string
+      # - PUBLIC_BASE_URL=https://forge.yourdomain.com
+    volumes:
+      - forge_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  forge_data:

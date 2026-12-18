@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { forgeApi } from "./api/client";
 import { ActivityDetailModal } from "./components/layout/ActivityDetailModal";
+import { GoogleLoginScreen } from "./components/auth/GoogleLoginScreen";
 import { AppShell } from "./components/layout/AppShell";
 import { QuickLogModal } from "./components/layout/QuickLogModal";
 import { BodyPage } from "./pages/BodyPage";
 import { EnginePage } from "./pages/EnginePage";
-import { FuelPage } from "./pages/FuelPage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { TipsPage } from "./pages/TipsPage";
 import { RecoveryPage } from "./pages/RecoveryPage";
@@ -20,7 +20,6 @@ const VALID_ROUTES = new Set<PageRoute>([
   "engine",
   "recovery",
   "body",
-  "fuel",
   "progress",
   "tips",
   "settings",
@@ -43,6 +42,12 @@ export function App() {
   const [athleteName, setAthleteName] = useState<string>("Ayush Kaushik");
   const [deviceName, setDeviceName] = useState<string>("Forerunner 965");
   const [latestWeight, setLatestWeight] = useState<number>(73.2);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authEnabled, setAuthEnabled] = useState(false);
+  const [authUser, setAuthUser] = useState<{ email: string; name: string; picture?: string } | null>(null);
+  const [authError, setAuthError] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get("auth_error")
+  );
 
   const navigate = useCallback((nextRoute: PageRoute) => {
     setRoute(nextRoute);
@@ -61,6 +66,21 @@ export function App() {
 
   useEffect(() => {
     forgeApi
+      .getAuthStatus()
+      .then((res) => {
+        setAuthEnabled(res.enabled);
+        setAuthUser(res.user);
+      })
+      .catch(() => {
+        setAuthEnabled(false);
+        setAuthUser(null);
+      })
+      .finally(() => setAuthChecked(true));
+  }, []);
+
+  useEffect(() => {
+    if (!authChecked || (authEnabled && !authUser)) return;
+    forgeApi
       .getToday()
       .then((res) => {
         setSyncState(res.sync);
@@ -69,7 +89,7 @@ export function App() {
         if (res.athlete.weight_kg) setLatestWeight(res.athlete.weight_kg);
       })
       .catch(() => {});
-  }, [refreshTick]);
+  }, [refreshTick, authChecked, authEnabled, authUser]);
 
   const triggerSync = async () => {
     setSyncingNow(true);
@@ -86,6 +106,24 @@ export function App() {
 
   const bumpRefresh = () => setRefreshTick((t) => t + 1);
 
+  const handleGoogleLogout = async () => {
+    try {
+      await forgeApi.logoutGoogle();
+    } catch {
+      // ignore
+    }
+    setAuthUser(null);
+    setAuthError(null);
+  };
+
+  if (!authChecked) {
+    return <div className="min-h-screen bg-[#05070b]" />;
+  }
+
+  if (authEnabled && !authUser) {
+    return <GoogleLoginScreen authError={authError} />;
+  }
+
   return (
     <AppShell
       activeRoute={route}
@@ -97,6 +135,8 @@ export function App() {
       onSyncNow={() => void triggerSync()}
       onOpenQuickLog={() => setQuickLogOpen(true)}
       onAccountChange={bumpRefresh}
+      googleUser={authUser}
+      onGoogleLogout={authEnabled ? () => void handleGoogleLogout() : undefined}
     >
       {route === "today" && (
         <TodayPage
@@ -118,7 +158,6 @@ export function App() {
       )}
       {route === "recovery" && <RecoveryPage refreshTick={refreshTick} />}
       {route === "body" && <BodyPage refreshTick={refreshTick} onDataChanged={bumpRefresh} />}
-      {route === "fuel" && <FuelPage refreshTick={refreshTick} onDataChanged={bumpRefresh} />}
       {route === "progress" && <ProgressPage refreshTick={refreshTick} />}
       {route === "tips" && <TipsPage refreshTick={refreshTick} onSelectActivity={setActiveActivityId} />}
       {route === "settings" && <SettingsPage refreshTick={refreshTick} onDataChanged={bumpRefresh} />}

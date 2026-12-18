@@ -863,7 +863,7 @@ def analyze_recovery(conn, settings: Dict[str, Any], days: int = 14) -> Dict[str
         daily_series.append(
             {
                 "date": d["calendar_date"],
-                "shortLabel": dt_obj.strftime("%b %-d"),
+                "shortLabel": f"{dt_obj.strftime('%b')} {dt_obj.day}",
                 "sleepHours": round(d["sleep_s"] / 3600.0, 2) if d.get("sleep_s") else None,
                 "sleepScore": d.get("sleep_score"),
                 "sleepQualifier": d.get("sleep_qualifier"),
@@ -1019,7 +1019,7 @@ def analyze_body(conn, settings: Dict[str, Any]) -> Dict[str, Any]:
     )
 
     photos = [
-        dict(p)
+        {**dict(p), "url": f"/api/body/photo/{p['id']}"}
         for p in conn.execute(
             "SELECT * FROM progress_photos ORDER BY calendar_date DESC, id DESC"
         ).fetchall()
@@ -1105,7 +1105,7 @@ def analyze_fuel(conn, settings: Dict[str, Any], days: int = 14) -> Dict[str, An
         daily_fuel.append(
             {
                 "date": ds,
-                "shortLabel": date.fromisoformat(ds).strftime("%b %-d"),
+                "shortLabel": f"{(dt_ds := date.fromisoformat(ds)).strftime('%b')} {dt_ds.day}",
                 "calories": kcal if has_log else None,
                 "protein_g": p_g if has_log else None,
                 "carbs_g": round(float(n.get("carbs_g") or 0.0), 1) if has_log else None,
@@ -1716,8 +1716,8 @@ def build_legacy_overview(conn, days: int = 7) -> Dict[str, Any]:
         daily.append(
             {
                 "date": d["calendar_date"],
-                "label": dt_obj.strftime("%a, %b %-d"),
-                "shortLabel": dt_obj.strftime("%b %-d"),
+                "label": f"{dt_obj.strftime('%a, %b')} {dt_obj.day}",
+                "shortLabel": f"{dt_obj.strftime('%b')} {dt_obj.day}",
                 "steps": d["steps"] or 0,
                 "stepGoal": d["step_goal"] or 10000,
                 "distanceKm": d["distance_km"] or 0.0,

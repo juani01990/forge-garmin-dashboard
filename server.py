@@ -8,20 +8,26 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Optional
 
 import uvicorn
 from starlette.applications import Starlette
 from starlette.middleware.cors import CORSMiddleware
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = ROOT_DIR / "src"
-for p in (str(ROOT_DIR), str(SRC_DIR)):
+REPO_ROOT = Path(__file__).resolve().parent
+MCP_SRC_DIR = REPO_ROOT / "mcp" / "src"
+for p in (str(REPO_ROOT), str(MCP_SRC_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from dashboard.api.db import DEFAULT_DB_PATH, ensure_schema, get_conn
-from dashboard.api.routes import build_api_routes
-from dashboard.api.garmin_sync import trigger_background_sync
+from dotenv import load_dotenv
+
+from api.auth import GoogleAuthMiddleware
+from api.db import DEFAULT_DB_PATH, ensure_schema, get_conn
+from api.routes import build_api_routes
+from api.garmin_sync import trigger_background_sync
+
+load_dotenv(REPO_ROOT / ".env")
 
 HOST = os.environ.get("FORGE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("FORGE_PORT", "8765"))
@@ -66,6 +72,7 @@ def create_app(db_path: Optional[Path] = None, start_scheduler: bool = True) -> 
         stop_event.set()
 
     app = Starlette(routes=build_api_routes(db_path=db_path), lifespan=lifespan)
+    app.add_middleware(GoogleAuthMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:8765"],
