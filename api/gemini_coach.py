@@ -49,12 +49,36 @@ def _get_client() -> genai.Client:
 
 def _get_model_candidates() -> List[str]:
     primary = _get_model_name()
-    fallbacks = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash"]
+    fallbacks = [
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+    ]
     out = [primary]
     for m in fallbacks:
         if m not in out:
             out.append(m)
     return out
+
+
+def _is_transient_gemini_error(exc: Exception) -> bool:
+    msg = str(exc)
+    return any(
+        token in msg
+        for token in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "NOT_FOUND")
+    )
+
+
+def _gemini_error_response(endpoint: str, exc: Exception) -> JSONResponse:
+    msg = str(exc)
+    print(f"[gemini] {endpoint} failed: {msg}", flush=True)
+    is_unavailable = any(
+        token in msg for token in ("503", "429", "UNAVAILABLE", "RESOURCE_EXHAUSTED")
+    )
+    status = 503 if is_unavailable else 502
+    return JSONResponse({"error": f"Error de Gemini: {exc}"}, status_code=status)
 
 
 def _generate_with_fallback(client: genai.Client, contents: Any, config: types.GenerateContentConfig) -> Any:
@@ -64,8 +88,8 @@ def _generate_with_fallback(client: genai.Client, contents: Any, config: types.G
             return client.models.generate_content(model=model_name, contents=contents, config=config)
         except Exception as exc:
             last_exc = exc
-            msg = str(exc)
-            if "503" in msg or "429" in msg or "UNAVAILABLE" in msg or "NOT_FOUND" in msg:
+            if _is_transient_gemini_error(exc):
+                print(f"[gemini] model={model_name} failed, trying fallback: {exc}", flush=True)
                 continue
             raise
     if last_exc:
@@ -193,7 +217,7 @@ def build_gemini_routes(db_path: Optional[Path] = None) -> List[Route]:
             _DAILY_CACHE[today_key] = coach
             return JSONResponse({"cached": False, "coach": coach})
         except Exception as exc:
-            return JSONResponse({"error": f"Error de Gemini: {exc}"}, status_code=502)
+            return _gemini_error_response("daily-coach", exc)
 
     async def ai_strength_audit(request: Request) -> Response:
         if not is_gemini_enabled():
@@ -236,7 +260,7 @@ def build_gemini_routes(db_path: Optional[Path] = None) -> List[Route]:
             _AUDIT_CACHE[today_key] = audit
             return JSONResponse({"cached": False, "audit": audit})
         except Exception as exc:
-            return JSONResponse({"error": f"Error de Gemini: {exc}"}, status_code=502)
+            return _gemini_error_response("strength-audit", exc)
 
     async def ai_chat(request: Request) -> Response:
         if not is_gemini_enabled():
@@ -289,7 +313,7 @@ def build_gemini_routes(db_path: Optional[Path] = None) -> List[Route]:
             reply = await asyncio.to_thread(_call)
             return JSONResponse({"reply": reply})
         except Exception as exc:
-            return JSONResponse({"error": f"Error de Gemini: {exc}"}, status_code=502)
+            return _gemini_error_response("chat", exc)
 
     return [
         Route("/api/ai/status", ai_status, methods=["GET"]),
