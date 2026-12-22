@@ -14,8 +14,11 @@ import {
   LogOut,
 } from "lucide-react";
 import { forgeApi } from "../../api/client";
+import pkg from "../../../package.json";
 import { AiCoachDrawer } from "../ai/AiCoachDrawer";
 import type { AccountInfo, PageRoute, SyncState } from "../../types/forge";
+
+const APP_VERSION = `v${pkg.version}`;
 
 export const NAV_ITEMS: Array<{
   route: PageRoute;
@@ -215,6 +218,10 @@ export function AppShell({
             <RefreshCw className={`h-3.5 w-3.5 ${syncingNow || syncState?.running ? "animate-spin text-emerald-400" : ""}`} />
             Sync Garmin
           </button>
+          <div className="flex items-center justify-between border-t border-slate-800/70 pt-2 text-[10px]">
+            <span className="text-slate-500">Version</span>
+            <span className="font-mono-num text-slate-400">{APP_VERSION}</span>
+          </div>
         </div>
       </aside>
 
@@ -235,7 +242,7 @@ export function AppShell({
                 </span>
               </div>
               <p className="font-mono-num text-[10px] text-slate-400 lg:hidden">
-                {deviceName || "Forerunner 965"} · Synced {lastSynced}
+                {deviceName || "Forerunner 965"} · Synced {lastSynced} · {APP_VERSION}
               </p>
             </div>
           </div>

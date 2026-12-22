@@ -1265,7 +1265,14 @@ def build_api_routes(db_path: Optional[Path] = None) -> List[Any]:
         )
 
     async def api_health(_request: Request) -> Response:
-        return JSONResponse({"ok": True})
+        pkg_path = Path(__file__).resolve().parent.parent / "frontend" / "package.json"
+        version = "1.0.0"
+        if pkg_path.exists():
+            try:
+                version = json.loads(pkg_path.read_text(encoding="utf-8")).get("version", version)
+            except Exception:
+                pass
+        return JSONResponse({"ok": True, "version": version})
 
     routes: List[Any] = [
         Route("/api/health", api_health, methods=["GET"]),
