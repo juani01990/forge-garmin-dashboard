@@ -107,6 +107,9 @@ async def _gather_context(db_path: Path, include_equipment: bool = False) -> Dic
         forge_score = dict(today.get("forge_score") or {})
         forge_score.pop("fuel_pct", None)
         forge_score.pop("protein_days_hit", None)
+        ts = eng.get("training_status") or {}
+        eng_acts = eng.get("activities") or []
+        cardio_acts = [a for a in eng_acts if a.get("type") != "strength_training" and a.get("source") != "gravl"]
         return {
             "date": datetime.now().date().isoformat(),
             "readiness": today.get("readiness"),
@@ -119,9 +122,13 @@ async def _gather_context(db_path: Path, include_equipment: bool = False) -> Dic
                 "rhr_spike": rec.get("rhr_spike"),
             },
             "engine_14d": {
-                "acwr": eng.get("acwr"),
-                "cardio_sessions": len(eng.get("activities") or []),
-                "recent_cardio": (eng.get("activities") or [])[:5],
+                "acwr": ts.get("acwr"),
+                "acute_load": ts.get("acute_load"),
+                "chronic_load": ts.get("chronic_load"),
+                "acwr_status": ts.get("acwr_status"),
+                "training_status": ts.get("status"),
+                "cardio_sessions": len(cardio_acts),
+                "recent_cardio": cardio_acts[:5],
             },
         }
 

@@ -730,6 +730,7 @@ def analyze_engine(conn, settings: Dict[str, Any], days: int = 30) -> Dict[str, 
         formatted_acts.append(
             {
                 "activityId": a["activity_id"],
+                "source": "gravl" if a["activity_id"] < 0 else "garmin",
                 "name": a["name"],
                 "type": a["type"],
                 "startTimeLocal": a["start_time_local"],

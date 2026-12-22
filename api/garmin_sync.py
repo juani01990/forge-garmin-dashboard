@@ -894,6 +894,18 @@ def run_sync(
                 client, conn, start_date, today, scope=scope, progress_cb=_prog
             )
 
+        # Keep Gravl gym sessions in sync alongside Garmin when connected
+        gravl_result = None
+        try:
+            import asyncio
+            from .gravl_mcp import is_gravl_connected, sync_gravl_to_db
+
+            if is_gravl_connected():
+                _SYNC_STATE["current_step"] = "Syncing Gravl strength sessions"
+                gravl_result = asyncio.run(sync_gravl_to_db(db_path=db_path, limit=20))
+        except Exception as exc:
+            _SYNC_STATE["last_error"] = f"gravl_sync: {str(exc)[:200]}"
+
         _SYNC_STATE["last_sync_at"] = utcnow_iso()
         _SYNC_STATE["current_step"] = "idle"
         return {
@@ -901,6 +913,7 @@ def run_sync(
             "scope": scope,
             "activities_synced": acts_n,
             "days_synced": days_n,
+            "gravl": gravl_result,
             "synced_at": _SYNC_STATE["last_sync_at"],
         }
     except Exception as exc:
